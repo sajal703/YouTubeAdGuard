@@ -29,6 +29,9 @@ An offline, Kotlin-based Android Accessibility utility that **automatically acti
 
 ```text
 YouTubeAdGuard/
+├── .github/workflows/
+│   ├── build-apk.yml                              # CI build: unit tests + debug APK
+│   └── release.yml                                # Release build: signed APK + GitHub Release
 ├── app/
 │   ├── build.gradle.kts
 │   ├── proguard-rules.pro
@@ -64,35 +67,58 @@ YouTubeAdGuard/
 └── settings.gradle.kts
 ```
 
-## Build & Install Instructions
+## Build & Release Instructions
 
-### Option 1: Zero Local Installs (Cloud Build via GitHub Actions)
+### Option 1: Release-Signed APK + GitHub Releases (Recommended, Zero Local Installs)
 
-You do **not** need to install Android Studio, Java, or the Android SDK on your PC:
+The workflow `.github/workflows/release.yml` compiles a **release-signed, R8-shrunk APK**, verifies its signature with `apksigner`, generates a `.sha256` checksum, and publishes it to **GitHub Releases**.
 
-1. Create a free GitHub repository and upload/push the contents of `d:\Project\YouTubeAdGuard` (including the hidden `.github/workflows/build-apk.yml` folder).
-2. Go to the repository's **Actions** tab and open the **Build Android APK** workflow run (it starts automatically on push, or click **Run workflow**).
-3. Once it finishes (~2–3 minutes), download **`YouTubeAdGuard-debug-apk`** under **Artifacts** and unzip it to get **`app-debug.apk`**.
-4. Transfer `app-debug.apk` to your Android phone, install it, and follow step 4 below to enable the Accessibility Service.
+#### Step 1: Generate a signing keystore once (no local install needed)
+Open **GitHub Codespaces** (from your repo: **Code → Codespaces → Create codespace on main**) or any terminal with Java `keytool` and run:
 
-### Option 2: Build Locally in Android Studio
+```bash
+keytool -genkeypair -v \
+  -keystore release.jks \
+  -alias youtubeadguard \
+  -keyalg RSA -keysize 2048 -validity 10000
 
-1. **Install Android Studio** (Ladybug or newer) with Android SDK Platform 35 (API 35) and JDK 17+.
-2. Open the folder `d:\Project\YouTubeAdGuard` in Android Studio.
-   - Android Studio will sync Gradle (`8.10.2`), download dependencies, and let you run or build the APK.
-   - *(Note: `gradle-wrapper.jar` is not committed in this environment because there is no offline Gradle installation; Android Studio downloads Gradle automatically, or run `gradle wrapper` once Gradle is installed.)*
-3. **Run on your phone or emulator**:
-   - Connect an Android 8.0+ (API 26+) device with USB Debugging enabled and press **Run**.
-   - Or build a debug APK via `Build → Build Bundle(s) / APK(s) → Build APK(s)`.
-4. **Enable the Accessibility Service on Android**:
-   - Open **YouTube AdGuard** → tap **Enable Accessibility Service**.
-   - Select **YouTube AdGuard (YouTube Only)** and toggle it **On**.
-   - *(Android 13/14/15 sideloaded APK note: if the toggle is greyed out with "Restricted setting", open **Settings → Apps → YouTube AdGuard → ⋮ (top right) → Allow restricted settings**, then return to Accessibility Settings and enable it.)*
-5. **Run Unit Tests**:
-   - Right-click `AdDetectorTest.kt` in Android Studio → **Run 'AdDetectorTest'**, or run:
-     ```bash
-     gradle testDebugUnitTest
-     ```
+base64 -w 0 release.jks
+```
+
+*(Save your keystore password, key password, and the base64 output somewhere safe. **Never** commit `release.jks` into the repo — keep it private!)*
+
+#### Step 2: Add 4 GitHub Actions secrets
+In your GitHub repo go to **Settings → Secrets and variables → Actions → New repository secret** and add:
+
+| Secret Name | Value |
+| --- | --- |
+| `KEYSTORE_BASE64` | Single-line base64 output from `base64 -w 0 release.jks` |
+| `KEYSTORE_PASSWORD` | The keystore password you chose |
+| `KEY_ALIAS` | `youtubeadguard` (or whichever alias you used) |
+| `KEY_PASSWORD` | The key password you chose |
+
+#### Step 3: Publish a release
+- Go to **Actions → Release Signed APK → Run workflow**, enter tag **`v1.0.0`**, and click **Run workflow** (or push a git tag starting with `v`, e.g., `v1.0.0`).
+- After ~3–5 minutes, open your repo's **Releases** page to download **`YouTubeAdGuard-v1.0.0-release.apk`** and its `.sha256` checksum!
+- *(Tip: Future updates signed with the same keystore install smoothly right over older versions.)*
+
+### Option 2: Debug APK via GitHub Actions (CI)
+
+Every push to `main` runs `.github/workflows/build-apk.yml`, which executes `testDebugUnitTest` and uploads a debug APK artifact (`YouTubeAdGuard-debug-apk`) under **Actions**.
+
+### Option 3: Build Locally in Android Studio
+
+1. Install **Android Studio** (Ladybug or newer) with Android SDK Platform 35 (API 35) and JDK 17+.
+2. Open `d:\Project\YouTubeAdGuard` in Android Studio to sync Gradle (`8.10.2`), run tests, or build an APK.
+3. Run unit tests anytime with `gradle testDebugUnitTest`.
+
+### Installing & Enabling on Android
+
+1. If switching from a **debug** APK to a **release-signed** APK, uninstall the debug build first (signing keys differ).
+2. Install the APK on an Android 8.0+ (API 26+) device.
+   - If Google Play Protect warns about a sideloaded Accessibility app, choose **More details → Install anyway** (or temporarily pause Play Protect scan during install and turn it back ON afterward), or install via `adb install YouTubeAdGuard-v1.0.0-release.apk`.
+3. Open **YouTube AdGuard** → tap **Enable Accessibility Service** → enable **YouTube AdGuard (YouTube Only)**.
+   - *(Android 13–15 sideloaded APK note: if the toggle is greyed out with "Restricted setting", open **Settings → Apps → YouTube AdGuard → ⋮ (top right) → Allow restricted settings**, then return to Accessibility Settings and enable it.)*
 
 ## Maintenance Note
 
