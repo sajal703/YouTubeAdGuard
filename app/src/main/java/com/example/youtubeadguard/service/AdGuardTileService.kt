@@ -20,19 +20,29 @@ class AdGuardTileService : TileService() {
     override fun onClick() {
         super.onClick()
         val prefs = AdGuardPreferences(this)
-        prefs.isEnabled = !prefs.isEnabled
+        if (prefs.isEffectivelyEnabled) {
+            prefs.isEnabled = false
+        } else {
+            prefs.resumeNow()
+        }
         updateTile()
     }
 
     private fun updateTile() {
         val tile = qsTile ?: return
-        val enabled = AdGuardPreferences(this).isEnabled
-        tile.state = if (enabled) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+        val prefs = AdGuardPreferences(this)
+        val active = prefs.isEffectivelyEnabled
+        tile.state = if (active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.label = getString(R.string.tile_label)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            tile.subtitle = getString(
-                if (enabled) R.string.tile_subtitle_on else R.string.tile_subtitle_off
-            )
+            tile.subtitle = when {
+                active -> getString(R.string.tile_subtitle_on)
+                prefs.isTemporarilyPaused -> getString(
+                    R.string.tile_subtitle_paused_for,
+                    prefs.remainingPauseMinutes
+                )
+                else -> getString(R.string.tile_subtitle_off)
+            }
         }
         tile.updateTile()
     }
