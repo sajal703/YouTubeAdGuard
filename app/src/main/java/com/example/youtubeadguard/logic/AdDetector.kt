@@ -28,6 +28,20 @@ object AdDetector {
         "$YOUTUBE_PACKAGE:id/ad_cta_button"
     )
 
+    /** Known YouTube Android resource IDs indicating the user is currently in the Shorts feed. */
+    val SHORTS_CONTAINER_VIEW_IDS = listOf(
+        "$YOUTUBE_PACKAGE:id/reel_player_page_container",
+        "$YOUTUBE_PACKAGE:id/reel_watch_fragment_root",
+        "$YOUTUBE_PACKAGE:id/reel_recycler"
+    )
+
+    /** Resource IDs specifically attached to sponsored / ad Shorts cards. */
+    val SHORTS_AD_VIEW_IDS = listOf(
+        "$YOUTUBE_PACKAGE:id/reel_ad_badge",
+        "$YOUTUBE_PACKAGE:id/reel_sponsored_badge",
+        "$YOUTUBE_PACKAGE:id/reel_ad_overlay"
+    )
+
     /** Conservative list of resource IDs specifically for dismissible ad promo overlays. */
     val AD_DISMISS_VIEW_IDS = listOf(
         "$YOUTUBE_PACKAGE:id/ad_dismiss_button",
@@ -38,13 +52,58 @@ object AdDetector {
     const val CONTEXTUAL_CLOSE_BUTTON_ID = "$YOUTUBE_PACKAGE:id/close_button"
 
     /**
-     * Exact anchored patterns for clickable Skip buttons.
+     * Exact anchored multi-language patterns for clickable Skip buttons.
      * Avoids matching normal video titles/comments containing the word "skip".
      */
     private val SKIP_TEXT_PATTERNS = listOf(
+        // English
         Regex("^skip$", RegexOption.IGNORE_CASE),
         Regex("^skip\\s+ad(s)?$", RegexOption.IGNORE_CASE),
-        Regex("^skip\\s+video$", RegexOption.IGNORE_CASE)
+        Regex("^skip\\s+video$", RegexOption.IGNORE_CASE),
+        // Hindi
+        Regex("^स्किप$"),
+        Regex("^विज्ञापन\\s+छोड़ें$"),
+        Regex("^ऐड\\s+स्किप\\s+करें$"),
+        // Spanish / Portuguese / Italian
+        Regex("^omitir(\\s+anuncio(s)?)?$", RegexOption.IGNORE_CASE),
+        Regex("^saltar(\\s+anuncio(s)?)?$", RegexOption.IGNORE_CASE),
+        Regex("^pular(\\s+anúncio(s)?)?$", RegexOption.IGNORE_CASE),
+        Regex("^salta(\\s+annuncio)?$", RegexOption.IGNORE_CASE),
+        // French / German
+        Regex("^ignorer(\\s+l['’]?annonce)?$", RegexOption.IGNORE_CASE),
+        Regex("^passer(\\s+l['’]?annonce)?$", RegexOption.IGNORE_CASE),
+        Regex("^überspringen$", RegexOption.IGNORE_CASE),
+        Regex("^werbung\\s+überspringen$", RegexOption.IGNORE_CASE),
+        // Indonesian
+        Regex("^lewati(\\s+iklan)?$", RegexOption.IGNORE_CASE),
+        // Russian
+        Regex("^пропустить(\\s+рекламу)?$", RegexOption.IGNORE_CASE),
+        // Arabic
+        Regex("^تخطي(\\s+الإعلان(ات)?)?$"),
+        // Japanese / Korean
+        Regex("^スキップ$"),
+        Regex("^広告をスキップ$"),
+        Regex("^건너뛰기$"),
+        Regex("^광고\\s+건너뛰기$")
+    )
+
+    /**
+     * Multi-language countdown patterns (e.g. "Skip in 5", "Omitir en 5", "5초 후 건너뛰기").
+     * When matched, we know an ad is playing but must wait before clicking Skip.
+     */
+    private val COUNTDOWN_TEXT_PATTERNS = listOf(
+        Regex("^skip(\\s+ad)?\\s+in\\s+\\d+.*$", RegexOption.IGNORE_CASE),
+        Regex("^omitir\\s+en\\s+\\d+.*$", RegexOption.IGNORE_CASE),
+        Regex("^saltar\\s+en\\s+\\d+.*$", RegexOption.IGNORE_CASE),
+        Regex("^pular\\s+em\\s+\\d+.*$", RegexOption.IGNORE_CASE),
+        Regex("^salta\\s+tra\\s+\\d+.*$", RegexOption.IGNORE_CASE),
+        Regex("^ignorer\\s+dans\\s+\\d+.*$", RegexOption.IGNORE_CASE),
+        Regex("^überspringen\\s+in\\s+\\d+.*$", RegexOption.IGNORE_CASE),
+        Regex("^lewati\\s+dalam\\s+\\d+.*$", RegexOption.IGNORE_CASE),
+        Regex("^пропустить\\s+через\\s+\\d+.*$", RegexOption.IGNORE_CASE),
+        Regex("^\\d+\\s*सेकंड\\s+में\\s+स्किप.*$"),
+        Regex("^\\d+\\s*秒後にスキップ.*$"),
+        Regex("^\\d+\\s*초\\s*후\\s*건너뛰기.*$")
     )
 
     /**
@@ -56,13 +115,41 @@ object AdDetector {
         Regex("^ad\\s+\\d+\\s+of\\s+\\d+.*$", RegexOption.IGNORE_CASE),
         Regex("^ad\\s*[•·]\\s*\\d+:\\d+.*$", RegexOption.IGNORE_CASE),
         Regex("^video\\s+will\\s+play\\s+after\\s+ad(s)?.*$", RegexOption.IGNORE_CASE),
-        Regex("^skip(\\s+ad)?\\s+in\\s+\\d+.*$", RegexOption.IGNORE_CASE)
+        // Multi-language "Sponsored" / "Ad" badges
+        Regex("^प्रायोजित$"),
+        Regex("^विज्ञापन(\\s+\\d+.*)?$"),
+        Regex("^patrocinado$", RegexOption.IGNORE_CASE),
+        Regex("^anuncio\\s+\\d+\\s+de\\s+\\d+.*$", RegexOption.IGNORE_CASE),
+        Regex("^sponsorisé$", RegexOption.IGNORE_CASE),
+        Regex("^gesponsert$", RegexOption.IGNORE_CASE),
+        Regex("^bersponsor$", RegexOption.IGNORE_CASE),
+        Regex("^sponsorizzato$", RegexOption.IGNORE_CASE),
+        Regex("^реклама(\\s+\\d+.*)?$", RegexOption.IGNORE_CASE),
+        Regex("^إعلان(\\s+ممول)?$"),
+        Regex("^スポンサー$"),
+        Regex("^広告$"),
+        Regex("^광고$")
+    )
+
+    /** Strict exact badges used to confirm a Sponsored YouTube Short before swiping past it. */
+    private val SPONSORED_SHORTS_BADGE_PATTERNS = listOf(
+        Regex("^sponsored$", RegexOption.IGNORE_CASE),
+        Regex("^प्रायोजित$"),
+        Regex("^patrocinado$", RegexOption.IGNORE_CASE),
+        Regex("^sponsorisé$", RegexOption.IGNORE_CASE),
+        Regex("^gesponsert$", RegexOption.IGNORE_CASE),
+        Regex("^bersponsor$", RegexOption.IGNORE_CASE),
+        Regex("^sponsorizzato$", RegexOption.IGNORE_CASE),
+        Regex("^スポンサー$"),
+        Regex("^광고$")
     )
 
     /** Optional conservative labels for dismissible ad overlay close buttons. */
     private val DISMISS_LABEL_PATTERNS = listOf(
         Regex("^dismiss$", RegexOption.IGNORE_CASE),
-        Regex("^close\\s+ad$", RegexOption.IGNORE_CASE)
+        Regex("^close\\s+ad$", RegexOption.IGNORE_CASE),
+        Regex("^cerrar\\s+anuncio$", RegexOption.IGNORE_CASE),
+        Regex("^fermer\\s+l['’]?annonce$", RegexOption.IGNORE_CASE)
     )
 
     /** Max label length considered during text heuristics to ignore titles/descriptions. */
@@ -130,10 +217,36 @@ object AdDetector {
         val normalizedText = normalize(node.text)
         val normalizedDesc = normalize(node.contentDescription)
 
-        return matchesAny(normalizedText, AD_LABEL_PATTERNS) ||
+        return matchesAny(normalizedText, COUNTDOWN_TEXT_PATTERNS) ||
+            matchesAny(normalizedDesc, COUNTDOWN_TEXT_PATTERNS) ||
+            matchesAny(normalizedText, AD_LABEL_PATTERNS) ||
             matchesAny(normalizedDesc, AD_LABEL_PATTERNS) ||
             matchesAny(normalizedText, SKIP_TEXT_PATTERNS) ||
             matchesAny(normalizedDesc, SKIP_TEXT_PATTERNS)
+    }
+
+    /**
+     * Returns true if the node belongs to a YouTube Shorts player container.
+     */
+    fun isShortsContainer(node: NodeDescriptor): Boolean {
+        if (!isYouTubePackage(node.packageName) || !node.isVisibleToUser) return false
+        return node.viewId != null && node.viewId in SHORTS_CONTAINER_VIEW_IDS
+    }
+
+    /**
+     * Returns true if the node indicates a confirmed Sponsored / Ad card inside Shorts.
+     */
+    fun isSponsoredShortsAd(node: NodeDescriptor, inShortsContext: Boolean): Boolean {
+        if (!isYouTubePackage(node.packageName) || !node.isVisibleToUser) return false
+        if (node.viewId != null && node.viewId in SHORTS_AD_VIEW_IDS) {
+            return true
+        }
+        if (!inShortsContext) return false
+
+        val normalizedText = normalize(node.text)
+        val normalizedDesc = normalize(node.contentDescription)
+        return matchesAny(normalizedText, SPONSORED_SHORTS_BADGE_PATTERNS) ||
+            matchesAny(normalizedDesc, SPONSORED_SHORTS_BADGE_PATTERNS)
     }
 
     /**
@@ -167,7 +280,7 @@ object AdDetector {
 
     private fun isCountdownText(value: String): Boolean {
         return value.length <= MAX_HEURISTIC_LABEL_LENGTH &&
-            Regex("^skip(\\s+ad)?\\s+in\\s+\\d+.*$", RegexOption.IGNORE_CASE).matches(value)
+            matchesAny(value, COUNTDOWN_TEXT_PATTERNS)
     }
 
     private fun normalize(raw: String?): String? {
