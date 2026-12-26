@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag name (e.g. v1.0.0)'
+        description: 'Release tag name (e.g. v1.1.0)'
         required: true
-        default: 'v1.0.0'
+        default: 'v1.1.0'
         type: string
 
 permissions:
@@ -91,6 +91,10 @@ jobs:
       - name: Run unit tests
         run: gradle testDebugUnitTest --no-daemon
 
+      - name: Run Android Lint
+        continue-on-error: true
+        run: gradle lintDebug --no-daemon
+
       - name: Build signed release APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -143,13 +147,12 @@ jobs:
           body: |
             Signed release build of **YouTube AdGuard** (`io.github.sajal703.youtubeadguard`).
 
-            ### Install Instructions
-            1. Download **`YouTubeAdGuard-${{ steps.version.outputs.tag }}-release.apk`** below (and optionally verify it with the `.sha256` file).
-            2. If you previously installed an older **debug** build, uninstall it first (different signing key).
-            3. Install the APK on your Android 8.0+ (API 26+) device.
-               - If Google Play Protect warns about a sideloaded Accessibility app, choose **More details → Install anyway** (or temporarily pause Play Protect scan while installing, then re-enable it), or install via `adb install`.
-            4. Open **YouTube AdGuard** → **Enable Accessibility Service** → enable **YouTube AdGuard (YouTube Only)**.
-               - On Android 13–15 sideloaded installs, if greyed out: **Settings → Apps → YouTube AdGuard → ⋮ → Allow restricted settings**.
+            ### Simple Install
+            1. Download **`YouTubeAdGuard-${{ steps.version.outputs.tag }}-release.apk`** below and tap it to install (Android 8.0+ / API 26+).
+               - If upgrading from an older **debug** build, uninstall the debug build first.
+               - Optional: verify the download using the `.sha256` checksum file.
+            2. Open **YouTube AdGuard** and follow the on-screen **Quick Setup Checklist** to enable **YouTube AdGuard (YouTube Only)**.
+            3. Open YouTube — protection starts automatically only while YouTube is open.
 
       - name: Clean up keystore
         if: always()

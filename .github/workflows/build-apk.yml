@@ -38,6 +38,10 @@ jobs:
       - name: Run unit tests
         run: gradle testDebugUnitTest --no-daemon
 
+      - name: Run Android Lint
+        continue-on-error: true
+        run: gradle lintDebug --no-daemon
+
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon
 
@@ -47,3 +51,12 @@ jobs:
           name: YouTubeAdGuard-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
+
+      - name: Upload Lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: YouTubeAdGuard-lint-report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
+          retention-days: 14
