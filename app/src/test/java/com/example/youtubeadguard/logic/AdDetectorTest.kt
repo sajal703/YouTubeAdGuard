@@ -67,14 +67,68 @@ class AdDetectorTest {
     }
 
     @Test
+    fun isSkipButton_matchesMultiLanguageSkipLabels() {
+        val labels = listOf(
+            "स्किप",
+            "विज्ञापन छोड़ें",
+            "Omitir anuncio",
+            "Pular anúncio",
+            "Ignorer l'annonce",
+            "Werbung überspringen",
+            "Lewati iklan",
+            "Salta annuncio",
+            "Пропустить рекламу",
+            "تخطي الإعلان",
+            "広告をスキップ",
+            "광고 건너뛰기"
+        )
+        for (label in labels) {
+            assertTrue(
+                "Expected skip match for '$label'",
+                AdDetector.isSkipButton(
+                    NodeDescriptor(
+                        packageName = yt,
+                        viewId = null,
+                        text = label,
+                        contentDescription = null,
+                        isClickable = true
+                    )
+                )
+            )
+        }
+    }
+
+    @Test
     fun isSkipButton_rejectsCountdownNonYouTubeInvisibleAndVideoTitles() {
-        // Still counting down — must not click yet.
+        // Still counting down — must not click yet (English & localized).
         assertFalse(
             AdDetector.isSkipButton(
                 NodeDescriptor(
                     packageName = yt,
                     viewId = "$yt:id/skip_ad_button_text",
                     text = "Skip in 5",
+                    contentDescription = null,
+                    isClickable = false
+                )
+            )
+        )
+        assertFalse(
+            AdDetector.isSkipButton(
+                NodeDescriptor(
+                    packageName = yt,
+                    viewId = null,
+                    text = "Omitir en 4",
+                    contentDescription = null,
+                    isClickable = false
+                )
+            )
+        )
+        assertFalse(
+            AdDetector.isSkipButton(
+                NodeDescriptor(
+                    packageName = yt,
+                    viewId = null,
+                    text = "5초 후 건너뛰기",
                     contentDescription = null,
                     isClickable = false
                 )
@@ -120,7 +174,7 @@ class AdDetectorTest {
     }
 
     @Test
-    fun isAdIndicator_detectsAdIdsCountdownsAndLabels() {
+    fun isAdIndicator_detectsAdIdsCountdownsAndMultiLanguageLabels() {
         assertTrue(
             AdDetector.isAdIndicator(
                 NodeDescriptor(
@@ -159,7 +213,18 @@ class AdDetectorTest {
                 NodeDescriptor(
                     packageName = yt,
                     viewId = null,
-                    text = "Sponsored",
+                    text = "प्रायोजित",
+                    contentDescription = null,
+                    isClickable = false
+                )
+            )
+        )
+        assertTrue(
+            AdDetector.isAdIndicator(
+                NodeDescriptor(
+                    packageName = yt,
+                    viewId = null,
+                    text = "Patrocinado",
                     contentDescription = null,
                     isClickable = false
                 )
@@ -176,6 +241,39 @@ class AdDetectorTest {
                 )
             )
         )
+    }
+
+    @Test
+    fun isSponsoredShortsAd_respectsShortsContextAndExplicitIds() {
+        val shortsContainer = NodeDescriptor(
+            packageName = yt,
+            viewId = "$yt:id/reel_player_page_container",
+            text = null,
+            contentDescription = null,
+            isClickable = false
+        )
+        assertTrue(AdDetector.isShortsContainer(shortsContainer))
+
+        val sponsoredBadge = NodeDescriptor(
+            packageName = yt,
+            viewId = null,
+            text = "Sponsored",
+            contentDescription = null,
+            isClickable = false
+        )
+        // Must NOT trigger swipe outside a Shorts player container.
+        assertFalse(AdDetector.isSponsoredShortsAd(sponsoredBadge, inShortsContext = false))
+        assertTrue(AdDetector.isSponsoredShortsAd(sponsoredBadge, inShortsContext = true))
+
+        // Explicit Shorts ad badge ID always matches inside YouTube.
+        val explicitShortsAd = NodeDescriptor(
+            packageName = yt,
+            viewId = "$yt:id/reel_ad_badge",
+            text = null,
+            contentDescription = null,
+            isClickable = false
+        )
+        assertTrue(AdDetector.isSponsoredShortsAd(explicitShortsAd, inShortsContext = false))
     }
 
     @Test
