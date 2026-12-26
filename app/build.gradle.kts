@@ -3,8 +3,8 @@ plugins {
     alias(libs.plugins.kotlin.android)
 }
 
-val releaseVersionName = (project.findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "1.0.0"
-val releaseVersionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
+val releaseVersionName = (project.findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "1.1.0"
+val releaseVersionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 10100
 
 val keystorePath = System.getenv("KEYSTORE_PATH")
 val keystorePassword = System.getenv("KEYSTORE_PASSWORD")
