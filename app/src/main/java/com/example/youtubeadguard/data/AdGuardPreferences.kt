@@ -97,6 +97,14 @@ class AdGuardPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_DIAGNOSTICS_ENABLED, false)
         set(value) = prefs.edit().putBoolean(KEY_DIAGNOSTICS_ENABLED, value).apply()
 
+    var pipEnabled: Boolean
+        get() = prefs.getBoolean(KEY_PIP_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_PIP_ENABLED, value).apply()
+
+    var backgroundPlayEnabled: Boolean
+        get() = prefs.getBoolean(KEY_BACKGROUND_PLAY_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_BACKGROUND_PLAY_ENABLED, value).apply()
+
     var wasMutedByService: Boolean
         get() = prefs.getBoolean(KEY_WAS_MUTED_BY_SERVICE, false)
         set(value) = prefs.edit().putBoolean(KEY_WAS_MUTED_BY_SERVICE, value).apply()
@@ -213,6 +221,8 @@ class AdGuardPreferences(context: Context) {
         const val KEY_GESTURE_FALLBACK = "gesture_fallback"
         const val KEY_SHOW_TOAST = "show_toast"
         const val KEY_DIAGNOSTICS_ENABLED = "diagnostics_enabled"
+        const val KEY_PIP_ENABLED = "pip_enabled"
+        const val KEY_BACKGROUND_PLAY_ENABLED = "background_play_enabled"
         const val KEY_WAS_MUTED_BY_SERVICE = "was_muted_by_service"
         const val KEY_ADS_SKIPPED = "ads_skipped_count"
         const val KEY_ADS_MUTED = "ads_muted_count"
