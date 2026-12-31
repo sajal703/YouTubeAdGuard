@@ -3,8 +3,8 @@ plugins {
     alias(libs.plugins.kotlin.android)
 }
 
-val releaseVersionName = (project.findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "1.1.0"
-val releaseVersionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 10100
+val releaseVersionName = (project.findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "1.2.0"
+val releaseVersionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 10200
 
 val keystorePath = System.getenv("KEYSTORE_PATH")
 val keystorePassword = System.getenv("KEYSTORE_PASSWORD")
@@ -27,6 +27,23 @@ android {
         versionName = releaseVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    flavorDimensions += "mode"
+
+    productFlavors {
+        // Full edition: Built-in PiP/Background Player + Accessibility helper for official YouTube app
+        create("full") {
+            dimension = "mode"
+            buildConfigField("boolean", "HAS_ACCESSIBILITY_FEATURES", "true")
+            proguardFile("src/full/proguard-rules.pro")
+        }
+        // Player-only edition: Built-in PiP/Background Player & in-player skip — NO AccessibilityService
+        create("player") {
+            dimension = "mode"
+            applicationIdSuffix = ".player"
+            buildConfigField("boolean", "HAS_ACCESSIBILITY_FEATURES", "false")
+        }
     }
 
     signingConfigs {
@@ -68,6 +85,7 @@ android {
 
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
 
     testOptions {
