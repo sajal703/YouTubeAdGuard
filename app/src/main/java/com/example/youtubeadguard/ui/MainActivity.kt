@@ -2,7 +2,6 @@ package com.example.youtubeadguard.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -14,7 +13,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
-import android.text.TextUtils
 import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -25,13 +23,14 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.example.youtubeadguard.BuildConfig
+import com.example.youtubeadguard.FlavorAccessibility
 import com.example.youtubeadguard.R
 import com.example.youtubeadguard.data.AdGuardPreferences
 import com.example.youtubeadguard.data.DiagnosticsLog
 import com.example.youtubeadguard.data.ServiceState
 import com.example.youtubeadguard.databinding.ActivityMainBinding
 import com.example.youtubeadguard.logic.AdDetector
-import com.example.youtubeadguard.service.YouTubeAdGuardService
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 
@@ -67,6 +66,7 @@ class MainActivity : AppCompatActivity() {
         prefs = AdGuardPreferences(this)
 
         renderVersionInfo()
+        applyFlavorUi()
         setupButtons()
         setupToggles()
         syncToggles()
@@ -145,6 +145,10 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnOpenYouTube.setOnClickListener {
             openYouTubeApp()
+        }
+
+        binding.btnOpenPlayer.setOnClickListener {
+            startActivity(Intent(this, PlayerActivity::class.java))
         }
 
         binding.btnOpenAppInfo.setOnClickListener {
@@ -253,6 +257,18 @@ class MainActivity : AppCompatActivity() {
                 prefs.diagnosticsEnabled = isChecked
             }
         }
+
+        binding.switchPip.setOnCheckedChangeListener { _, isChecked ->
+            if (prefs.pipEnabled != isChecked) {
+                prefs.pipEnabled = isChecked
+            }
+        }
+
+        binding.switchBackgroundPlay.setOnCheckedChangeListener { _, isChecked ->
+            if (prefs.backgroundPlayEnabled != isChecked) {
+                prefs.backgroundPlayEnabled = isChecked
+            }
+        }
     }
 
     private fun syncToggles() {
@@ -264,6 +280,8 @@ class MainActivity : AppCompatActivity() {
         binding.switchDismissOverlays.isChecked = prefs.dismissOverlaysEnabled
         binding.switchShowToast.isChecked = prefs.showSkipToast
         binding.switchDiagnostics.isChecked = prefs.diagnosticsEnabled
+        binding.switchPip.isChecked = prefs.pipEnabled
+        binding.switchBackgroundPlay.isChecked = prefs.backgroundPlayEnabled
         updateChildToggleEnabledState(prefs.isEffectivelyEnabled)
     }
 
@@ -287,8 +305,22 @@ class MainActivity : AppCompatActivity() {
         updateChildToggleEnabledState(prefs.isEffectivelyEnabled)
     }
 
+    private fun applyFlavorUi() {
+        val a11yVisibility = if (BuildConfig.HAS_ACCESSIBILITY_FEATURES) View.VISIBLE else View.GONE
+        binding.cardStatus.visibility = a11yVisibility
+        binding.rowA11yChecklist.visibility = a11yVisibility
+        binding.dividerBatteryTop.visibility = a11yVisibility
+        binding.sectionStatsHeader.visibility = a11yVisibility
+        binding.rowStatsCards.visibility = a11yVisibility
+        binding.labelControls.visibility = a11yVisibility
+        binding.cardControls.visibility = a11yVisibility
+        binding.labelRules.visibility = a11yVisibility
+        binding.cardRules.visibility = a11yVisibility
+    }
+
     private fun renderSetupChecklist() {
-        val a11yOk = isAccessibilityServiceEnabled()
+        val hasA11yFeature = BuildConfig.HAS_ACCESSIBILITY_FEATURES
+        val a11yOk = !hasA11yFeature || isAccessibilityServiceEnabled()
         val batteryOk = isBatteryOptimizationIgnored()
 
         binding.tvSetupA11yStatus.text = getString(
@@ -298,7 +330,9 @@ class MainActivity : AppCompatActivity() {
             ContextCompat.getColor(this, if (a11yOk) R.color.status_active else R.color.status_warning)
         )
 
-        val showAppInfoHelper = !a11yOk && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        val showAppInfoHelper = hasA11yFeature &&
+            !a11yOk &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
         binding.rowAppInfoHelper.visibility = if (showAppInfoHelper) View.VISIBLE else View.GONE
 
         binding.tvSetupBatteryStatus.text = getString(
@@ -425,22 +459,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun isAccessibilityServiceEnabled(): Boolean {
-        val enabledServices = Settings.Secure.getString(
-            contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-        ) ?: return false
-
-        val expectedComponent = ComponentName(this, YouTubeAdGuardService::class.java)
-        val splitter = TextUtils.SimpleStringSplitter(':')
-        splitter.setString(enabledServices)
-        while (splitter.hasNext()) {
-            val entry = splitter.next()
-            val enabledComponent = ComponentName.unflattenFromString(entry)
-            if (enabledComponent == expectedComponent) {
-                return true
-            }
-        }
-        return false
+        return FlavorAccessibility.isEnabled(this)
     }
 
     private fun isBatteryOptimizationIgnored(): Boolean {
