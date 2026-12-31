@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APKs
 
 on:
   push:
@@ -35,28 +35,35 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
-      - name: Run unit tests
-        run: gradle testDebugUnitTest --no-daemon
+      - name: Run unit tests (Full & Player flavors)
+        run: gradle testFullDebugUnitTest testPlayerDebugUnitTest --no-daemon
 
       - name: Run Android Lint
         continue-on-error: true
-        run: gradle lintDebug --no-daemon
+        run: gradle lintFullDebug lintPlayerDebug --no-daemon
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Build Debug APKs (Full & Player-Only)
+        run: gradle assembleFullDebug assemblePlayerDebug --no-daemon
 
-      - name: Upload APK artifact
+      - name: Upload Full Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: YouTubeAdGuard-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: YouTubeAdGuard-Full-debug-apk
+          path: app/build/outputs/apk/full/debug/app-full-debug.apk
           retention-days: 30
 
-      - name: Upload Lint report
+      - name: Upload Player-Only Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: YouTubeAdGuard-PlayerOnly-debug-apk
+          path: app/build/outputs/apk/player/debug/app-player-debug.apk
+          retention-days: 30
+
+      - name: Upload Lint reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: YouTubeAdGuard-lint-report
-          path: app/build/reports/lint-results-debug.html
+          name: YouTubeAdGuard-lint-reports
+          path: app/build/reports/lint-results-*.html
           if-no-files-found: ignore
           retention-days: 14
