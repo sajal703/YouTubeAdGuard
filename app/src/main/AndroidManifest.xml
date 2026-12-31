@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Used only by the built-in PiP & background YouTube web player -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Only needed on Android 11+ to launch the official YouTube app from the dashboard -->
     <queries>
         <package android:name="com.google.android.youtube" />
     </queries>
-
-    <!-- No INTERNET permission: 100% local, offline, and scoped strictly to YouTube -->
 
     <application
         android:name=".AdGuardApplication"
@@ -27,31 +32,40 @@
             </intent-filter>
         </activity>
 
-        <!-- AccessibilityService scoped strictly to com.google.android.youtube -->
-        <service
-            android:name=".service.YouTubeAdGuardService"
+        <!-- Built-in YouTube player with Picture-in-Picture & background/lock-screen playback -->
+        <activity
+            android:name=".ui.PlayerActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden"
             android:exported="true"
-            android:label="@string/accessibility_service_label"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true"
+            android:theme="@style/Theme.YouTubeAdGuard">
+            <!-- Share directly from YouTube app -> Share -> YouTube AdGuard -->
             <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_service_config" />
-        </service>
+            <!-- Optional "Open with YouTube AdGuard" for YouTube links -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="youtube.com" />
+                <data android:host="www.youtube.com" />
+                <data android:host="m.youtube.com" />
+                <data android:host="youtu.be" />
+            </intent-filter>
+        </activity>
 
-        <!-- Quick Settings tile to toggle protection from the notification shade -->
+        <!-- Foreground service keeping background/screen-off audio alive for the built-in player -->
         <service
-            android:name=".service.AdGuardTileService"
-            android:exported="true"
-            android:icon="@drawable/ic_shield"
-            android:label="@string/tile_label"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-        </service>
+            android:name=".service.BackgroundPlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
     </application>
 
