@@ -89,10 +89,35 @@
     <string name="dialog_diagnostics_title">Local Diagnostics Log</string>
     <string name="dialog_diagnostics_empty">No events recorded yet. Enable Local Diagnostics Log, open YouTube, and check back after an ad plays.</string>
 
+    <!-- Built-in Player (PiP & Background) -->
+    <string name="section_player">Built-In Player (PiP &amp; Background)</string>
+    <string name="btn_open_player">Open PiP &amp; Background Player</string>
+    <string name="player_card_desc">Play YouTube videos right inside YouTube AdGuard with automatic Picture-in-Picture on Home and background playback when locked. Tip: In YouTube, tap Share → YouTube AdGuard.</string>
+    <string name="rule_pip_title">Picture-in-Picture on Home</string>
+    <string name="rule_pip_desc">Shrinks video into a floating window automatically when going to the Home screen</string>
+    <string name="rule_background_play_title">Background &amp; Lock-Screen Play</string>
+    <string name="rule_background_play_desc">Keeps audio playing when switching apps or locking your phone</string>
+
+    <string name="player_title">YouTube AdGuard Player</string>
+    <string name="player_back">Back</string>
+    <string name="player_home">YouTube Home</string>
+    <string name="player_pip">Picture-in-Picture</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_stop">Stop</string>
+
+    <string name="notification_channel_playback">Background Video Playback</string>
+    <string name="notification_channel_playback_desc">Shows Play, Pause, and Stop controls while the built-in player runs in the background or with the screen locked.</string>
+    <string name="notification_playing">Playing in background</string>
+    <string name="notification_paused">Paused</string>
+
+    <string name="toast_pip_disabled">Enable Picture-in-Picture on Home in settings first</string>
+    <string name="toast_pip_unsupported">Picture-in-Picture is not supported on this device</string>
+
     <!-- About & Privacy -->
     <string name="about_title">About &amp; Updates</string>
     <string name="about_version_format">Version %1$s • %2$s</string>
-    <string name="privacy_body">• Strictly scoped to com.google.android.youtube — Android never sends events from any other app.\n• 100% offline — zero internet permission, zero tracking, no root required.\n• Because YouTube serves ads from its video servers inside the native app, this utility skips, mutes, and dismisses ads rather than blocking feed banners before load.</string>
+    <string name="privacy_body">• Accessibility Service is strictly scoped to com.google.android.youtube — Android never sends events from any other app.\n• Zero analytics, zero tracking, no root required.\n• INTERNET permission is used only by the built-in m.youtube.com PiP/background player. Foreground media &amp; wake-lock permissions keep audio playing when your screen is locked.\n• In the official native YouTube app, this utility skips, mutes, and dismisses ads; for PiP and lock-screen play, open videos in the Built-In Player or tap Share → YouTube AdGuard.</string>
 
     <!-- URLs -->
     <string name="url_releases">https://github.com/sajal703/YouTubeAdGuard/releases/latest</string>
