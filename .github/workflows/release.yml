@@ -1,4 +1,4 @@
-name: Release Signed APK
+name: Release Signed APKs
 
 on:
   push:
@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag name (e.g. v1.1.0)'
+        description: 'Release tag name (e.g. v1.2.0)'
         required: true
-        default: 'v1.1.0'
+        default: 'v1.2.0'
         type: string
 
 permissions:
@@ -88,51 +88,60 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
-      - name: Run unit tests
-        run: gradle testDebugUnitTest --no-daemon
+      - name: Run unit tests (Full & Player flavors)
+        run: gradle testFullDebugUnitTest testPlayerDebugUnitTest --no-daemon
 
       - name: Run Android Lint
         continue-on-error: true
-        run: gradle lintDebug --no-daemon
+        run: gradle lintFullDebug lintPlayerDebug --no-daemon
 
-      - name: Build signed release APK
+      - name: Build signed release APKs (Full & Player-Only)
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          gradle assembleRelease \
+          gradle assembleFullRelease assemblePlayerRelease \
             -PversionName="${{ steps.version.outputs.version_name }}" \
             -PversionCode="${{ steps.version.outputs.version_code }}" \
             --no-daemon
 
-      - name: Verify APK signature and generate checksum
+      - name: Verify signatures, permissions, and generate checksums
         id: artifact
         run: |
-          SRC_APK="app/build/outputs/apk/release/app-release.apk"
-          if [ ! -f "$SRC_APK" ]; then
-            echo "::error::Signed APK not found at $SRC_APK"
+          FULL_SRC="app/build/outputs/apk/full/release/app-full-release.apk"
+          PLAYER_SRC="app/build/outputs/apk/player/release/app-player-release.apk"
+          if [ ! -f "$FULL_SRC" ] || [ ! -f "$PLAYER_SRC" ]; then
+            echo "::error::Expected signed APKs not found ($FULL_SRC / $PLAYER_SRC)"
             exit 1
           fi
+
           OUT_DIR="$RUNNER_TEMP/release-assets"
           mkdir -p "$OUT_DIR"
-          APK_NAME="YouTubeAdGuard-${{ steps.version.outputs.tag }}-release.apk"
-          cp "$SRC_APK" "$OUT_DIR/$APK_NAME"
+          TAG="${{ steps.version.outputs.tag }}"
+          FULL_NAME="YouTubeAdGuard-Full-${TAG}-release.apk"
+          PLAYER_NAME="YouTubeAdGuard-PlayerOnly-${TAG}-release.apk"
+          cp "$FULL_SRC" "$OUT_DIR/$FULL_NAME"
+          cp "$PLAYER_SRC" "$OUT_DIR/$PLAYER_NAME"
 
           APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          "$APKSIGNER" verify --print-certs "$OUT_DIR/$APK_NAME"
+          "$APKSIGNER" verify --print-certs "$OUT_DIR/$FULL_NAME"
+          "$APKSIGNER" verify --print-certs "$OUT_DIR/$PLAYER_NAME"
 
-          (cd "$OUT_DIR" && sha256sum "$APK_NAME" > "$APK_NAME.sha256")
-          echo "apk_path=$OUT_DIR/$APK_NAME" >> "$GITHUB_OUTPUT"
-          echo "sha_path=$OUT_DIR/$APK_NAME.sha256" >> "$GITHUB_OUTPUT"
+          AAPT2="$ANDROID_HOME/build-tools/35.0.0/aapt2"
+          if "$AAPT2" dump xmltree "$OUT_DIR/$PLAYER_NAME" --file AndroidManifest.xml | grep -q "BIND_ACCESSIBILITY_SERVICE"; then
+            echo "::error::PlayerOnly APK must not declare BIND_ACCESSIBILITY_SERVICE"
+            exit 1
+          fi
 
-      - name: Upload signed APK artifact
+          (cd "$OUT_DIR" && sha256sum "$FULL_NAME" > "$FULL_NAME.sha256" && sha256sum "$PLAYER_NAME" > "$PLAYER_NAME.sha256")
+          echo "out_dir=$OUT_DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Upload signed APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: YouTubeAdGuard-${{ steps.version.outputs.tag }}-release
-          path: |
-            ${{ steps.artifact.outputs.apk_path }}
-            ${{ steps.artifact.outputs.sha_path }}
+          name: YouTubeAdGuard-${{ steps.version.outputs.tag }}-release-apks
+          path: ${{ steps.artifact.outputs.out_dir }}/*
           retention-days: 90
 
       - name: Publish GitHub Release
@@ -141,18 +150,22 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           name: YouTube AdGuard ${{ steps.version.outputs.tag }}
           generate_release_notes: true
-          files: |
-            ${{ steps.artifact.outputs.apk_path }}
-            ${{ steps.artifact.outputs.sha_path }}
+          files: ${{ steps.artifact.outputs.out_dir }}/*
           body: |
-            Signed release build of **YouTube AdGuard** (`io.github.sajal703.youtubeadguard`).
+            Signed release builds of **YouTube AdGuard**.
 
-            ### Simple Install
-            1. Download **`YouTubeAdGuard-${{ steps.version.outputs.tag }}-release.apk`** below and tap it to install (Android 8.0+ / API 26+).
-               - If upgrading from an older **debug** build, uninstall the debug build first.
-               - Optional: verify the download using the `.sha256` checksum file.
-            2. Open **YouTube AdGuard** and follow the on-screen **Quick Setup Checklist** to enable **YouTube AdGuard (YouTube Only)**.
-            3. Open YouTube — protection starts automatically only while YouTube is open.
+            ### Which APK should I download?
+            - **`YouTubeAdGuard-PlayerOnly-${{ steps.version.outputs.tag }}-release.apk`** *(Easiest install — recommended)*
+              - Built-In PiP on Home, background & lock-screen playback, **Share → YouTube AdGuard Player**, and in-player Skip Ad helper.
+              - Contains **no `AccessibilityService`**, avoiding Android's sideloaded Accessibility Play Protect block.
+            - **`YouTubeAdGuard-Full-${{ steps.version.outputs.tag }}-release.apk`**
+              - Everything in Player-Only **plus** the YouTube-only Accessibility helper that auto-skips and auto-mutes inside the official YouTube app.
+              - Because it uses `BIND_ACCESSIBILITY_SERVICE`, sideloading via browser/file manager may trigger Google Play Protect warnings (installing via `adb install` avoids that prompt).
+
+            ### Install
+            1. Download your chosen `.apk` below (optional: verify with its `.sha256` file).
+            2. Tap the APK to install on **Android 8.0+ (API 26+)**.
+            3. If switching from an older debug APK, uninstall the debug build once first.
 
       - name: Clean up keystore
         if: always()
