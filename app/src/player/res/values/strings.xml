@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">YouTube AdGuard Player</string>
+    <string name="app_tagline">PiP &amp; background YouTube player (no Accessibility needed)</string>
+    <string name="privacy_body">• No Accessibility permission required in this edition.\n• Zero analytics, zero tracking, no root required.\n• INTERNET permission is used only by the built-in m.youtube.com PiP/background player. Foreground media &amp; wake-lock permissions keep audio playing when your screen is locked.\n• Tap Open PiP &amp; Background Player below, or in YouTube tap Share → YouTube AdGuard Player.</string>
+</resources>
